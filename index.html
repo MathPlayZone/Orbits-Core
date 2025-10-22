@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>وكيل المشاريع الذكي - معزز بـ Gemini</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #0D1117;
+            color: #C9D1D9;
+        }
+        .card {
+            background-color: #161B22;
+            border: 1px solid #30363D;
+        }
+        .btn-primary {
+            background-color: #238636;
+            border: 1px solid #30363D;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #2ea043;
+            transform: translateY(-2px);
+        }
+        .btn-primary:disabled {
+            background-color: #2b4132;
+            cursor: not-allowed;
+        }
+        .btn-secondary {
+            background-color: #21262d;
+            border: 1px solid #30363D;
+        }
+         .btn-secondary:hover {
+            background-color: #30363d;
+        }
+        .input-field {
+            background-color: #0D1117;
+            border: 1px solid #30363D;
+            color: #C9D1D9;
+        }
+        .tag {
+            background-color: #238636;
+            color: white;
+        }
+        .alert-card {
+             background-color: #3e301a;
+             border: 1px solid #8B5A21;
+        }
+        .spinner {
+            border-top-color: #ffffff;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        /* Modal Styles */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 50;
+            display: none; /* Initially hidden */
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s ease;
+        }
+        .modal-content {
+            background-color: #161B22;
+            border: 1px solid #30363D;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+        .modal-backdrop.flex {
+            opacity: 1;
+        }
+        .modal-backdrop.flex .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto p-4 md:p-8">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-white mb-2">وكيل المشاريع الذكي (AgentX)</h1>
+            <p class="text-lg text-gray-400">نحو تعاون فعال، لا للجهود المكررة! <span class="text-green-400 font-bold">معزز بـ Gemini AI</span></p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-1">
+                <div class="card p-6 rounded-lg shadow-lg sticky top-8">
+                    <h2 class="text-2xl font-bold mb-4 text-white flex items-center">
+                        <i data-feather="plus-circle" class="ml-2"></i>أضف مشروع جديد
+                    </h2>
+                    <form id="project-form">
+                        <div class="mb-4">
+                            <label for="team-name" class="block mb-2 text-sm font-medium">اسم الفريق</label>
+                            <input type="text" id="team-name" class="input-field w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="مثال: فريق الذكاء الاصطناعي" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="project-title" class="block mb-2 text-sm font-medium">عنوان المشروع</label>
+                            <input type="text" id="project-title" class="input-field w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="مثال: تطوير نظام توصيات" required>
+                        </div>
+                        <div class="mb-6">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="project-desc" class="text-sm font-medium">وصف المشروع وأهدافه</label>
+                                <button type="button" id="generate-desc-btn" class="btn-secondary text-xs py-1 px-2 rounded-md flex items-center">
+                                    ✨ توليد وصف
+                                </button>
+                            </div>
+                            <textarea id="project-desc" rows="5" class="input-field w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="اكتب وصفاً أو استخدم المساعد الذكي لتوليد وصف بناءً على العنوان..." required></textarea>
+                        </div>
+                        <button type="submit" id="submit-btn" class="w-full btn-primary text-white font-bold py-3 px-4 rounded-md transition duration-300 flex items-center justify-center">
+                            أرسل للمراقبة والتحليل
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2">
+                 <h2 class="text-2xl font-bold mb-4 text-white flex items-center">
+                    <i data-feather="grid" class="ml-2"></i>لوحة المشاريع الحالية
+                </h2>
+                <div id="projects-dashboard" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                     <div class="card p-5 rounded-lg opacity-50">
+                        <h3 class="font-bold text-xl text-white">لا توجد مشاريع بعد</h3>
+                        <p class="text-gray-400 mt-2">قم بإضافة مشروع جديد لبدء المراقبة.</p>
+                    </div>
+                </div>
+
+                <div id="alerts-section" class="mt-8">
+                     <h2 class="text-2xl font-bold mb-4 text-white flex items-center">
+                        <i data-feather="alert-triangle" class="ml-2 text-yellow-400"></i>تنبيهات التشابه الذكية
+                    </h2>
+                    <div id="alerts-container">
+                       <div class="card p-5 rounded-lg opacity-50">
+                            <p class="text-gray-400">لا توجد تنبيهات حالياً.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal for Project Plan & Risk Analysis -->
+    <div id="plan-modal" class="modal-backdrop">
+        <div class="modal-content rounded-lg shadow-lg">
+            <div class="p-6 border-b border-gray-700 flex justify-between items-center">
+                <h3 id="modal-title" class="text-xl font-bold text-white"></h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-white">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-6 text-gray-300 leading-relaxed">
+                <!-- Content will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+
+        const projectForm = document.getElementById('project-form');
+        const projectsDashboard = document.getElementById('projects-dashboard');
+        const alertsContainer = document.getElementById('alerts-container');
+        const generateDescBtn = document.getElementById('generate-desc-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const projectDescTextarea = document.getElementById('project-desc');
+        const planModal = document.getElementById('plan-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const modalBody = document.getElementById('modal-body');
+        const modalTitle = document.getElementById('modal-title');
+
+        // !!! هام جداً: لا تترك هذا الحقل فارغاً في التطبيق النهائي
+        const GEMINI_API_KEY = "AIzaSyCELuOqrgMyiMWCwvMMuLYzuNn-QgR80Nk"; // سيتم توفيره تلقائياً في بيئة العمل.
+
+        let projects = [];
+        let projectId = 0;
+
+        // --- Gemini API Integration ---
+        const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${GEMINI_API_KEY}`;
+
+        async function callGeminiAPI(prompt) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorBody = await response.text();
+                    throw new Error(`API Error: ${response.status} ${errorBody}`);
+                }
+
+                const result = await response.json();
+                return result.candidates[0].content.parts[0].text;
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                alertsContainer.innerHTML = `<div class="card p-5 rounded-lg bg-red-900 border-red-700"><p class="text-red-200">حدث خطأ أثناء الاتصال بـ Gemini API. يرجى التحقق من مفتاح API أو المحاولة مرة أخرى.</p></div>`;
+                return null;
+            }
+        }
+        
+        // --- Event Listeners ---
+        
+        projectForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            setLoadingState(submitBtn, true, "جاري التحليل...");
+
+            const newProject = {
+                id: projectId++,
+                team: document.getElementById('team-name').value,
+                title: document.getElementById('project-title').value,
+                description: projectDescTextarea.value
+            };
+            
+            await checkForSimilarity(newProject);
+            projects.push(newProject);
+            renderProjects();
+            projectForm.reset();
+
+            setLoadingState(submitBtn, false, "أرسل للمراقبة والتحليل");
+        });
+        
+        generateDescBtn.addEventListener('click', async () => {
+             const projectTitle = document.getElementById('project-title').value;
+             if (!projectTitle.trim()) {
+                 alert("الرجاء إدخال عنوان للمشروع أولاً.");
+                 return;
+             }
+             setLoadingState(generateDescBtn, true, "جاري التوليد...");
+             const prompt = `Generate a concise but comprehensive project description in Arabic for a project titled: "${projectTitle}". The description should include the main goal, key features, and potential technologies to be used. The response should be plain text, suitable for a textarea input.`;
+             const generatedDesc = await callGeminiAPI(prompt);
+             
+             if(generatedDesc) {
+                 projectDescTextarea.value = generatedDesc;
+             }
+             setLoadingState(generateDescBtn, false, "✨ توليد وصف");
+        });
+
+        document.body.addEventListener('click', async (e) => {
+            const planBtn = e.target.closest('.generate-plan-btn');
+            const riskBtn = e.target.closest('.generate-risk-btn');
+            const summaryBtn = e.target.closest('.generate-summary-btn');
+            const stackBtn = e.target.closest('.generate-stack-btn');
+            const storiesBtn = e.target.closest('.generate-stories-btn');
+            const announcementBtn = e.target.closest('.generate-announcement-btn');
+            const agendaBtn = e.target.closest('.generate-agenda-btn');
+            const faqBtn = e.target.closest('.generate-faq-btn');
+            const kpiBtn = e.target.closest('.generate-kpi-btn');
+            const collabBtn = e.target.closest('.initiate-collaboration-btn');
+            const mergerBtn = e.target.closest('.generate-merger-btn');
+            const prosConsBtn = e.target.closest('.generate-pros-cons-btn');
+            const resourceBtn = e.target.closest('.generate-resource-analysis-btn');
+            const execSummaryBtn = e.target.closest('.generate-executive-summary-btn');
+            const differentiationBtn = e.target.closest('.generate-differentiation-btn');
+            const innovationBtn = e.target.closest('.generate-innovation-btn');
+            const actionPlanBtn = e.target.closest('.generate-action-plan-btn');
+            const archiveBtn = e.target.closest('.generate-archive-plan-btn');
+
+            if (planBtn) {
+                const projectId = parseInt(planBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ خطة عمل مقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بإعداد الخطة...</p></div>`;
+                    const prompt = `You are an expert project planner. Based on the following project description, generate a simple, actionable project plan with 3-5 key milestones in Arabic. The output must be in clean HTML format, using only <ul>, <li>, and <strong> tags. Project Description: "${project.description}"`;
+                    const planHtml = await callGeminiAPI(prompt);
+                    if(planHtml) modalBody.innerHTML = planHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الخطة.</p>`;
+                }
+            } else if (riskBtn) {
+                 const projectId = parseInt(riskBtn.dataset.projectId);
+                 const project = projects.find(p => p.id === projectId);
+                 if (project) {
+                    modalTitle.textContent = '✨ تحليل المخاطر والحلول';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحليل المخاطر...</p></div>`;
+                    const prompt = `You are a senior risk analyst AI. For a project with the title "${project.title}" and description "${project.description}", identify the top 3 potential risks. For each risk, provide a brief description and a practical mitigation strategy. Format the entire response in clean HTML and in Arabic. Use <h4> for the risk title, <p> for its description, and another <p> with a <strong> tag for the mitigation plan.`;
+                    const riskHtml = await callGeminiAPI(prompt);
+                    if(riskHtml) modalBody.innerHTML = riskHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في تحليل المخاطر.</p>`;
+                 }
+            } else if (summaryBtn) {
+                const projectId = parseInt(summaryBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ توليد ملخص التقدم';
+                    const summaryModalContent = `
+                        <p class="text-sm text-gray-400 mb-4">أضف ملاحظاتك أو تحديثاتك أدناه ليقوم Gemini بتحويلها إلى ملخص احترافي.</p>
+                        <textarea id="summary-input" class="input-field w-full p-2 rounded-md" rows="8" placeholder="مثال: تم الانتهاء من تصميم الواجهة، علي يعمل على قاعدة البيانات..."></textarea>
+                        <button id="submit-summary-btn" class="w-full mt-4 btn-primary text-white font-bold py-2 px-4 rounded-md flex items-center justify-center">توليد الملخص</button>
+                        <div id="summary-output" class="mt-4"></div>
+                    `;
+                    modalBody.innerHTML = summaryModalContent;
+                    showModal();
+                    document.getElementById('submit-summary-btn').addEventListener('click', async (event) => {
+                        const summaryInput = document.getElementById('summary-input');
+                        const rawText = summaryInput.value;
+                        if (!rawText.trim()) return;
+                        setLoadingState(event.target, true, "جاري التلخيص...");
+                        const prompt = `As an expert project manager, analyze the following raw progress notes for the project "${project.title}". Generate a concise, professional progress summary in Arabic suitable for stakeholders. The summary should highlight key achievements, next steps, and any mentioned blockers. Format the entire response in clean HTML, using <h4> for section titles and <ul>/<li> for bullet points. Raw notes: "${rawText}"`;
+                        const summaryHtml = await callGeminiAPI(prompt);
+                        event.target.style.display = 'none';
+                        summaryInput.style.display = 'none';
+                        document.getElementById('summary-output').innerHTML = summaryHtml || `<p class="text-red-400">فشل في توليد الملخص.</p>`;
+                    });
+                }
+            } else if (stackBtn) {
+                 const projectId = parseInt(stackBtn.dataset.projectId);
+                 const project = projects.find(p => p.id === projectId);
+                 if (project) {
+                    modalTitle.textContent = '✨ حزمة التقنيات المقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقترح حزمة التقنيات...</p></div>`;
+                    const prompt = `You are a senior solutions architect AI. Based on the project description "${project.description}", recommend a suitable technology stack (Frontend, Backend, Database) in Arabic. For each, provide the technology name and a brief justification for why it's a good choice for this specific project. Format the entire response in clean HTML. Use <h4> for each stack component (e.g., "الواجهة الأمامية (Frontend)") and <p> for the recommendation and justification.`;
+                    const stackHtml = await callGeminiAPI(prompt);
+                    if(stackHtml) modalBody.innerHTML = stackHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في اقتراح التقنيات.</p>`;
+                 }
+            } else if (storiesBtn) {
+                const projectId = parseInt(storiesBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ قصص المستخدم المقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتوليد قصص المستخدم...</p></div>`;
+                    const prompt = `You are an expert Agile Product Owner. For the project titled "${project.title}" with the description "${project.description}", generate 3-5 key user stories in Arabic. Each user story must follow the format: "بصفتي [نوع المستخدم]، أريد [الهدف]، وذلك لـ [المنفعة]". Format the entire response in clean HTML. Use <h4> for each user story title (e.g., "قصة المستخدم 1") and a <p> tag for the story itself.`;
+                    const storiesHtml = await callGeminiAPI(prompt);
+                    if(storiesHtml) modalBody.innerHTML = storiesHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد قصص المستخدم.</p>`;
+                }
+            } else if (announcementBtn) {
+                const projectId = parseInt(announcementBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ مواد إعلان الإطلاق';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يكتب الإعلان...</p></div>`;
+                    const prompt = `You are a creative marketing expert. For the project titled "${project.title}" with the description "${project.description}", generate a launch announcement kit in Arabic. The kit should contain: 1. A short, exciting announcement post for an internal company platform. 2. A concise and engaging tweet for a public announcement. 3. 3-4 relevant hashtags. Format the entire response in clean HTML. Use <h4> for each section title (e.g., "إعلان داخلي للفريق"), <p> for the content, and another <p> with <strong> tags for the hashtags.`;
+                    const announcementHtml = await callGeminiAPI(prompt);
+                    if(announcementHtml) modalBody.innerHTML = announcementHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الإعلان.</p>`;
+                }
+            } else if (agendaBtn) {
+                const projectId = parseInt(agendaBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ أجندة اجتماع الانطلاق';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بإعداد الأجندة...</p></div>`;
+                    const prompt = `You are an expert project manager. For the project titled "${project.title}" with the description "${project.description}", create a detailed kick-off meeting agenda in Arabic. The agenda should cover key points like introductions, project goals, scope, roles, communication plan, and next steps. Format the entire response in clean HTML. Use <h4> for main topics and <ul>/<li> for sub-points.`;
+                    const agendaHtml = await callGeminiAPI(prompt);
+                    if(agendaHtml) modalBody.innerHTML = agendaHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الأجندة.</p>`;
+                }
+            } else if (faqBtn) {
+                const projectId = parseInt(faqBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ الأسئلة الشائعة المقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتوليد الأسئلة...</p></div>`;
+                    const prompt = `You are a helpful product specialist. Based on the project titled "${project.title}" with the description "${project.description}", generate a list of 3-5 frequently asked questions (FAQs) with clear and concise answers in Arabic. These should be questions that potential users or stakeholders might ask. Format the entire response in clean HTML. Use <h4> for each question and <p> for each answer.`;
+                    const faqHtml = await callGeminiAPI(prompt);
+                    if(faqHtml) modalBody.innerHTML = faqHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الأسئلة الشائعة.</p>`;
+                }
+            } else if (kpiBtn) {
+                const projectId = parseInt(kpiBtn.dataset.projectId);
+                const project = projects.find(p => p.id === projectId);
+                if (project) {
+                    modalTitle.textContent = '✨ مؤشرات الأداء الرئيسية (KPIs)';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحديد المؤشرات...</p></div>`;
+                    const prompt = `You are an expert business analyst and project strategist. For the project titled "${project.title}" with the description "${project.description}", generate a list of 3-5 key performance indicators (KPIs) to measure its success. For each KPI, provide a brief explanation of *why* it is important. Format the response in Arabic as clean HTML. Use <h4> for each KPI name and <p> for its explanation.`;
+                    const kpiHtml = await callGeminiAPI(prompt);
+                    if(kpiHtml) modalBody.innerHTML = kpiHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد مؤشرات الأداء.</p>`;
+                }
+            } else if (collabBtn) {
+                const projectAId = parseInt(collabBtn.dataset.projectA);
+                const projectBId = parseInt(collabBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+                const suggestion = collabBtn.dataset.suggestion;
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ صياغة طلب تعاون';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بصياغة الرسالة...</p></div>`;
+                    const prompt = `You are a professional and diplomatic project coordinator. Write a friendly and professional email draft in Arabic from the manager of Project A (Team: ${projectA.team}, Title: ${projectA.title}) to the manager of Project B (Team: ${projectB.team}, Title: ${projectB.title}). The email should: 1. Briefly introduce Project A. 2. Mention that our 'AgentX' system found a potential overlap with their Project B. 3. Incorporate the AI's specific suggestion for collaboration: "${suggestion}". 4. Propose a short 15-minute meeting to explore synergies. Format the response in clean HTML. Use a <h4> tag for the email subject. For the body, use <p> tags. Add a <button id="copy-email-btn" class="btn-primary mt-4 py-2 px-4 rounded-md">نسخ النص</button> at the end.`;
+                    const collabHtml = await callGeminiAPI(prompt);
+                    if(collabHtml) {
+                         modalBody.innerHTML = collabHtml;
+                         document.getElementById('copy-email-btn').addEventListener('click', e => {
+                            const emailContent = modalBody.innerText.replace(e.target.innerText, '').trim();
+                            navigator.clipboard.writeText(emailContent).then(() => {
+                                e.target.textContent = 'تم النسخ!';
+                                setTimeout(() => e.target.textContent = 'نسخ النص', 2000);
+                            });
+                         });
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد طلب التعاون.</p>`;
+                    }
+                }
+            } else if (mergerBtn) {
+                const projectAId = parseInt(mergerBtn.dataset.projectA);
+                const projectBId = parseInt(mergerBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                 if (projectA && projectB) {
+                    modalTitle.textContent = '✨ وثيقة دمج المشاريع المقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بإعداد الوثيقة...</p></div>`;
+                    const prompt = `You are a master strategist AI. Create a "Project Merger Proposal" document in Arabic based on the two following projects. 
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    The document must be in clean HTML and contain these sections: 
+                    1. A new, combined project title and a short, inspiring vision statement.
+                    2. A bulleted list of "Shared Objectives".
+                    3. A bulleted list of "Consolidated Key Features", combining features from both.
+                    4. A high-level "Proposed Roadmap" with 3-4 phases.
+                    Use <h4> for section titles and <ul>/<li> for lists.`;
+                    const mergerHtml = await callGeminiAPI(prompt);
+                    if(mergerHtml) modalBody.innerHTML = mergerHtml;
+                    else modalBody.innerHTML = `<p class="text-red-400">فشل في توليد وثيقة الدمج.</p>`;
+                 }
+            } else if (prosConsBtn) {
+                const projectAId = parseInt(prosConsBtn.dataset.projectA);
+                const projectBId = parseInt(prosConsBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ تحليل إيجابيات وسلبيات الدمج';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحليل القرار...</p></div>`;
+                    const prompt = `You are a senior business strategist AI. Analyze the two following projects and create a "Pros and Cons" list for merging them into a single project. 
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    The analysis must be in Arabic and formatted in clean HTML. Create two main sections using <h4>: "الإيجابيات المحتملة" (Potential Pros) and "السلبيات المحتملة" (Potential Cons). Under each section, provide 2-3 bullet points using <ul> and <li>.`;
+                    const analysisHtml = await callGeminiAPI(prompt);
+                    if(analysisHtml) {
+                        modalBody.innerHTML = analysisHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد التحليل.</p>`;
+                    }
+                }
+            } else if (resourceBtn) {
+                const projectAId = parseInt(resourceBtn.dataset.projectA);
+                const projectBId = parseInt(resourceBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ تحليل الموارد والمهارات المشتركة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحليل الموارد...</p></div>`;
+                    const prompt = `You are an expert HR and tech resource planner. Analyze the two following projects and identify a list of specific technical skills and potential resources (like datasets, specific API access, etc.) that are likely required for BOTH projects. This will help identify resource overlap.
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    Format the response in Arabic as a clean HTML list. Use a <h4> for the title 'المهارات والموارد المشتركة' and then a <ul>/<li> structure for the points.`;
+                    const resourceHtml = await callGeminiAPI(prompt);
+                    if(resourceHtml) {
+                        modalBody.innerHTML = resourceHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد تحليل الموارد.</p>`;
+                    }
+                }
+            } else if (execSummaryBtn) {
+                 const projectAId = parseInt(execSummaryBtn.dataset.projectA);
+                const projectBId = parseInt(execSummaryBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ ملخص تنفيذي لفرصة التعاون';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بإعداد الملخص...</p></div>`;
+                    const prompt = `You are a senior business analyst. Based on the two projects below, write a concise executive summary in Arabic for senior management. The summary should explain the overlap, state the key strategic benefit of a potential collaboration (like saving resources or faster time-to-market), and recommend a next step. Format the response in clean HTML with a <h4> for the title and <p> for the body.
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"`;
+                    const summaryHtml = await callGeminiAPI(prompt);
+                    if(summaryHtml) {
+                        modalBody.innerHTML = summaryHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الملخص التنفيذي.</p>`;
+                    }
+                }
+            } else if (differentiationBtn) {
+                const projectAId = parseInt(differentiationBtn.dataset.projectA);
+                const projectBId = parseInt(differentiationBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ تحليل نقاط الاختلاف والتميز';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحديد نقاط الاختلاف...</p></div>`;
+                    const prompt = `You are a product strategist AI. Despite their similarities, analyze the two projects below and identify their key potential differentiators. Suggest how each project could specialize to avoid direct competition and instead complement each other.
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    Format the response in Arabic as clean HTML. Use a <h4> for each project's differentiation strategy and a <p> to explain it.`;
+                    const differentiationHtml = await callGeminiAPI(prompt);
+                    if(differentiationHtml) {
+                        modalBody.innerHTML = differentiationHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد تحليل نقاط الاختلاف.</p>`;
+                    }
+                }
+            } else if (innovationBtn) {
+                const projectAId = parseInt(innovationBtn.dataset.projectA);
+                const projectBId = parseInt(innovationBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ اقتراح ابتكاري للمشروع المدمج';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بابتكار فكرة جديدة...</p></div>`;
+                    const prompt = `You are a visionary product innovation strategist. Analyze the two projects below. Instead of just merging them, propose a new, ambitious 'blue sky' project idea that combines their core strengths into something more innovative and valuable.
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    Format the response in Arabic as clean HTML. Use a <h4> for the new innovative project's title, a <p> for a compelling vision statement, and then a <ul>/<li> list for 2-3 key features that make this new idea special.`;
+                    const innovationHtml = await callGeminiAPI(prompt);
+                    if(innovationHtml) {
+                        modalBody.innerHTML = innovationHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد الاقتراح الابتكاري.</p>`;
+                    }
+                }
+            } else if (actionPlanBtn) {
+                const projectAId = parseInt(actionPlanBtn.dataset.projectA);
+                const projectBId = parseInt(actionPlanBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+                const suggestion = actionPlanBtn.dataset.suggestion;
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ خطة عمل مشتركة مقترحة';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بإعداد خطة العمل...</p></div>`;
+                    const prompt = `You are an expert strategic advisor. Two similar projects have been found.
+                    Project A: "${projectA.title}" - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" - Description: "${projectB.description}"
+                    The AI's collaboration suggestion is: "${suggestion}"
+                    Based on this, generate a simple 3-step 'Joint Action Plan' in Arabic for the project *managers* to follow to resolve this overlap and act on the suggestion. Format the response in clean HTML. Use <h4> for the title 'خطة عمل مشتركة' and <ul>/<li> for the 3 steps.`;
+                    const actionPlanHtml = await callGeminiAPI(prompt);
+                    if(actionPlanHtml) {
+                        modalBody.innerHTML = actionPlanHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد خطة العمل.</p>`;
+                    }
+                }
+            } else if (archiveBtn) {
+                const projectAId = parseInt(archiveBtn.dataset.projectA);
+                const projectBId = parseInt(archiveBtn.dataset.projectB);
+                const projectA = projects.find(p => p.id === projectAId);
+                const projectB = projects.find(p => p.id === projectBId);
+
+                if (projectA && projectB) {
+                    modalTitle.textContent = '✨ توصية بأرشفة وتوحيد الجهود';
+                    showModal();
+                    modalBody.innerHTML = `<div class="flex items-center justify-center"><div class="spinner w-8 h-8 rounded-full border-4 border-gray-600"></div><p class="mr-4">Gemini يقوم بتحليل القرار الحاسم...</p></div>`;
+                    const prompt = `You are a decisive senior program manager. It's been determined that two projects are almost identical.
+                    Project A: "${projectA.title}" (Team: ${projectA.team}) - Description: "${projectA.description}"
+                    Project B: "${projectB.title}" (Team: ${projectB.team}) - Description: "${projectB.description}"
+                    Generate a clear recommendation in Arabic to archive one project and merge its team/resources into the other (assume Project A is the newer one and Project B is the established one). Provide a 2-3 step plan for this consolidation. Format the response in clean HTML. Use <h4> for the 'التوصية' and another <h4> for the 'خطة التوحيد'. Use <ul>/<li> for the steps.`;
+                    const archiveHtml = await callGeminiAPI(prompt);
+                    if(archiveHtml) {
+                        modalBody.innerHTML = archiveHtml;
+                    } else {
+                        modalBody.innerHTML = `<p class="text-red-400">فشل في توليد خطة الأرشفة.</p>`;
+                    }
+                }
+            }
+        });
+        
+        closeModalBtn.addEventListener('click', hideModal);
+        planModal.addEventListener('click', (e) => {
+            if (e.target === planModal) {
+                hideModal();
+            }
+        });
+
+        // --- Core Logic ---
+
+        async function checkForSimilarity(newProject) {
+            alertsContainer.innerHTML = '<div class="card p-5 rounded-lg opacity-50"><p class="text-gray-400">يقوم Gemini الآن بتحليل التشابه...</p></div>';
+            let allAlertsHTML = '';
+            let foundSimilarity = false;
+
+            for (const existingProject of projects) {
+                 const prompt = `
+                    You are an expert project manager AI. Your task is to analyze two project descriptions and determine if they overlap.
+                    Analyze the similarity between the following two projects in Arabic.
+                    Project A: "${newProject.description}"
+                    Project B: "${existingProject.description}"
+                    
+                    Provide your response in a raw JSON format without any markdown wrappers. The JSON object should have three keys:
+                    1. "score": A number between 0.0 and 1.0. (If it's over 0.9, it's basically the same idea).
+                    2. "justification": A brief, one-sentence explanation in Arabic.
+                    3. "suggestion": A concise, actionable suggestion in Arabic for collaboration. If score is below 0.4, this should be an empty string. If it's over 0.9, the suggestion should be 'توحيد الجهود فوراً'.`;
+                
+                const responseText = await callGeminiAPI(prompt);
+                if (!responseText) continue;
+
+                try {
+                    const cleanResponse = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+                    const result = JSON.parse(cleanResponse);
+
+                    if (result.score > 0.5) {
+                        foundSimilarity = true;
+                        
+                        // Add the archive button only if the score is very high (e.g., > 0.9)
+                        let archiveButtonHtml = '';
+                        if (result.score > 0.9) {
+                            archiveButtonHtml = `
+                                <button class="generate-archive-plan-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs bg-red-800 hover:bg-red-700" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                   <i data-feather="archive" class="ml-1 w-4 h-4"></i> ✨ أرشفة
+                                </button>
+                            `;
+                        }
+
+                        allAlertsHTML += `
+                            <div class="alert-card p-4 rounded-lg mb-4 shadow-lg flex flex-col items-start">
+                                 <div class="flex items-start w-full">
+                                     <i data-feather="alert-triangle" class="text-yellow-400 mt-1 flex-shrink-0"></i>
+                                     <div class="mr-3 w-full">
+                                        <h4 class="font-bold text-yellow-300">تنبيه تشابه بنسبة (${Math.round(result.score * 100)}%) مع مشروع فريق ${existingProject.team}</h4>
+                                        <p class="text-sm text-yellow-200 mt-2">
+                                            <strong class="text-white">السبب حسب Gemini:</strong> ${result.justification}
+                                        </p>
+                                         <p class="text-sm text-green-300 mt-3 bg-gray-900 p-2 rounded-md">
+                                            <strong class="text-white">✨ اقتراح ذكي:</strong> ${result.suggestion}
+                                        </p>
+                                     </div>
+                                 </div>
+                                 <div class="flex flex-wrap gap-2 mt-4 self-end w-full justify-end">
+                                     ${archiveButtonHtml}
+                                     <button class="initiate-collaboration-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}" data-suggestion="${result.suggestion}">
+                                        <i data-feather="mail" class="ml-1 w-4 h-4"></i> ✨ تعاون
+                                     </button>
+                                     <button class="generate-merger-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="git-merge" class="ml-1 w-4 h-4"></i> ✨ دمج
+                                     </button>
+                                     <button class="generate-pros-cons-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="clipboard" class="ml-1 w-4 h-4"></i> ✨ تحليل
+                                     </button>
+                                     <button class="generate-resource-analysis-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="users" class="ml-1 w-4 h-4"></i> ✨ موارد
+                                     </button>
+                                     <button class="generate-executive-summary-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="briefcase" class="ml-1 w-4 h-4"></i> ✨ ملخص
+                                     </button>
+                                     <button class="generate-differentiation-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="compass" class="ml-1 w-4 h-4"></i> ✨ تميز
+                                     </button>
+                                     <button class="generate-innovation-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}">
+                                        <i data-feather="zap" class="ml-1 w-4 h-4"></i> ✨ ابتكار
+                                     </button>
+                                     <button class="generate-action-plan-btn btn-secondary text-white font-bold py-2 px-3 rounded-md flex items-center justify-center text-xs" data-project-a="${newProject.id}" data-project-b="${existingProject.id}" data-suggestion="${result.suggestion}">
+                                        <i data-feather="git-pull-request" class="ml-1 w-4 h-4"></i> ✨ خطة عمل
+                                     </button>
+                                 </div>
+                            </div>
+                        `;
+                    }
+                } catch(e) { console.error("Failed to parse Gemini response:", e, "Response was:", responseText); }
+            }
+            
+            if (!foundSimilarity) {
+                alertsContainer.innerHTML = `<div class="card p-5 rounded-lg opacity-50"><p class="text-gray-400">تحليل Gemini مكتمل. لا يوجد تشابه كبير مع المشاريع الحالية.</p></div>`;
+            } else {
+                 alertsContainer.innerHTML = allAlertsHTML;
+            }
+            feather.replace();
+        }
+
+        // --- UI Rendering ---
+
+        function renderProjects() {
+            projectsDashboard.innerHTML = '';
+            if(projects.length === 0){
+                 projectsDashboard.innerHTML = `<div class="card p-5 rounded-lg opacity-50"><h3 class="font-bold text-xl text-white">لا توجد مشاريع بعد</h3><p class="text-gray-400 mt-2">قم بإضافة مشروع جديد لبدء المراقبة.</p></div>`;
+                 return;
+            }
+            projects.forEach(project => {
+                const projectCard = `
+                    <div class="card p-5 rounded-lg shadow-lg flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                 <h3 class="font-bold text-xl text-white">${project.title}</h3>
+                                 <span class="tag text-xs font-semibold mr-2 px-2.5 py-0.5 rounded-full whitespace-nowSrap">${project.team}</span>
+                            </div>
+                            <p class="text-gray-400 text-sm mb-4">${project.description.substring(0, 100)}...</p>
+                        </div>
+                        <div class="mt-auto pt-4 border-t border-gray-700 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                             <button class="generate-plan-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="git-commit" class="ml-1 w-4 h-4"></i> ✨ خطة
+                            </button>
+                             <button class="generate-risk-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="shield" class="ml-1 w-4 h-4"></i> ✨ مخاطر
+                            </button>
+                             <button class="generate-summary-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="file-text" class="ml-1 w-4 h-4"></i> ✨ تلخيص
+                            </button>
+                            <button class="generate-stack-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="cpu" class="ml-1 w-4 h-4"></i> ✨ تقنيات
+                            </button>
+                            <button class="generate-stories-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="users" class="ml-1 w-4 h-4"></i> ✨ قصص
+                            </button>
+                             <button class="generate-announcement-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="send" class="ml-1 w-4 h-4"></i> ✨ إعلان
+                            </button>
+                            <button class="generate-agenda-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="calendar" class="ml-1 w-4 h-4"></i> ✨ أجندة
+                            </button>
+                            <button class="generate-faq-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="help-circle" class="ml-1 w-4 h-4"></i> ✨ أسئلة
+                            </button>
+                            <button class="generate-kpi-btn btn-secondary text-white font-bold py-2 px-2 rounded-md flex items-center justify-center" data-project-id="${project.id}">
+                                <i data-feather="bar-chart-2" class="ml-1 w-4 h-4"></i> ✨ مؤشرات
+                            </button>
+                        </div>
+                    </div>
+                `;
+                projectsDashboard.innerHTML += projectCard;
+            });
+            feather.replace();
+        }
+        
+        function setLoadingState(button, isLoading, loadingText) {
+             if (isLoading) {
+                 button.disabled = true;
+                 button.innerHTML = `<div class="spinner w-5 h-5 rounded-full border-2 border-gray-300"></div> <span class="mr-2">${loadingText}</span>`;
+             } else {
+                 button.disabled = false;
+                 button.innerHTML = loadingText;
+             }
+        }
+        
+        function showModal() {
+            planModal.classList.add('flex');
+            planModal.classList.remove('hidden');
+        }
+        function hideModal() {
+            planModal.classList.add('hidden');
+            planModal.classList.remove('flex');
+        }
+
+        // Hide modal initially
+        planModal.classList.add('hidden');
+        renderProjects();
+    </script>
+</body>
+</html>
+
